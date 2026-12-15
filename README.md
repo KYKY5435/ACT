@@ -1,6 +1,7 @@
 # ACT
 
 **Another (to-)C Transpiler.** 
+
 ACT is a smol, statically typed language that transpiles into C, then lets GCC build the binary. It looks like C with no header files, no STUPID IDIOTIC ANNOYING `malloc` NONSENSE, and my favorite bits of D and C++ smashed in.
 
 Example hello world:

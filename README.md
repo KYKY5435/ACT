@@ -2,7 +2,7 @@
 <div align="center">
 
 # ACT
-<!-- <img src="image_banner.png" /> -->
+ <img src="A.png" /> 
 
 ### Another (to-)C Transpiler
 

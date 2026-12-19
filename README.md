@@ -113,7 +113,7 @@ main() {
 
 ### read docs.md for a better guide on how teh lang works.
 
-## How it (will) work
+## How it works
 
 `actc` runs a lexer, a parser and a code generator written in D, then calls GCC to compile. All the generated C code goes into a folder called build and the binaries are pulled out of it.
 ## Contributing

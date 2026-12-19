@@ -154,7 +154,7 @@ Operators don't need a module prefix, but the file defining them must be importe
 
 ## Imports and C interoperability
 
-You can import files by doing `import rand;`. Its globals and functions can be used by doing `rand::[name]`.
+You can import files by doing `import rand;`. Its globals and functions can be used by doing `rand::[name]`. ABSOLUTELY EVERYTHING imports via that, including structs, generic functions, EVERYTHING.
 
 External C functions can be declared to be used like this:
 

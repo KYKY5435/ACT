@@ -1,6 +1,26 @@
-# ACT
+ <p align="center">
+<div align="center">
 
-**Another (to-)C Transpiler.** 
+# ACT
+<!-- <img src="image_banner.png" /> -->
+
+### Another (to-)C Transpiler
+
+<img src="https://img.shields.io/badge/Written%20In-D-BA595E?logo=d" />
+<img src="https://img.shields.io/badge/Source-ACT-6A5ACD" />
+<img src="https://img.shields.io/badge/Target-C-00599C?logo=c&logoColor=white" />
+<a href="https://github.com/Voblit/ACT">
+  <img src="https://img.shields.io/github/languages/code-size/Voblit/ACT" />
+</a>
+<a href="https://github.com/Voblit/ACT/stargazers">
+  <img src="https://img.shields.io/github/stars/Voblit/ACT" />
+</a>
+<a href="https://github.com/Voblit/ACT/releases/latest">
+  <img src="https://img.shields.io/github/v/release/Voblit/ACT?include_prereleases" />
+</a>
+
+</div>
+</p>
 
 ACT is a smol, statically typed language that transpiles into C, then lets GCC build the binary. It looks like C with no header files, no STUPID IDIOTIC ANNOYING `malloc` NONSENSE, and my favorite bits of D and C++ smashed in.
 

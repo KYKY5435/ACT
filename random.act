@@ -1,0 +1,21 @@
+extern "stdlib.h" int rand();
+extern "stdlib.h" void srand(unsigned int);
+extern "stdlib.h" int RAND_MAX;
+
+extern "time.h" long time(void);
+
+randSeed(int seed) {
+    srand(unsigned int(seed));
+}
+
+random() {
+    return float(rand()) / float(RAND_MAX);
+}
+
+randInt(int min, int max) {
+    return min + (rand() mod (max - min + 1));
+}
+
+randFloat(float min, float max) {
+    return min + random() * (max - min);
+}

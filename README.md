@@ -14,7 +14,7 @@ main() {
 }
 ```
 
-> **Status:** does not yet exist. This is just written so I don't forget what features I want.
+> **Status:** exists. release soon.
 
 ## Why ACT?
 
@@ -111,21 +111,7 @@ main() {
 - Taking a variable's address (`&x`) keeps it alive after its function returns, so there is no `malloc` or `free`.
 - Structs are copied when passed or assigned. Arrays are shared.
 
-## Pointers and linking lists
-
-```cpp
-struct Node {
-    int val;
-    Node* next;
-}
-
-push(Node** head, int val) {
-    Node node;
-    node.val = val;
-    node.next = *head;
-    *head = &node;
-}
-```
+### read docs.md for a better guide on how teh lang works.
 
 ## How it (will) work
 

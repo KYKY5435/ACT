@@ -60,14 +60,14 @@ f(3);
 
 For example, these two functions can live together and not explode:
 
-```act
+```objective-c++
 area(int w, int h) { ... }
 area(float r) { ... }
 ```
 
 Default arguments also work:
 
-```act
+```objective-c++
 greet(string name, string hi = "Hello") {
     ...
 }
@@ -75,7 +75,7 @@ greet(string name, string hi = "Hello") {
 
 Structs can have methods inside of them:
 
-```act
+```objective-c++
 struct Vec2 {
     float x;
     float y;
@@ -93,7 +93,7 @@ v.length_sq();
 
 Generic functions are instantiated at compile time for each type they're used with, similar to C++ templates.
 
-```act
+```objective-c++
 largest<T>(T[] items) {
     // ...
 }
@@ -104,7 +104,7 @@ largest<string>(names);
 
 Generic structs are supported as well:
 
-```act
+```objective-c++
 struct Stack<T> {
     T[] items;
 
@@ -123,7 +123,7 @@ Unlike generic functions, generic structs need their types defined (`Pair<int, s
 
 Operators can be defined for structs and unions:
 
-```act
+```objective-c++
 operator+(Vec2 a, Vec2 b) {
     return Vec2(a.x + b.x, a.y + b.y);
 }
@@ -158,7 +158,7 @@ You can import files by doing `import rand;`. Its globals and functions can be u
 
 External C functions can be declared to be used like this:
 
-```act
+```objective-c++
 extern "math.h" float pow(float, float);
 
 pow(2, 10);
@@ -166,7 +166,7 @@ pow(2, 10);
 
 ## Errors and memory
 
-```act
+```objective-c++
 try {
     throw "oops";
 } catch (e) {
@@ -183,7 +183,7 @@ Division by zero, invalid array indices, and null pointer dereferences are caugh
 
 Memory can also be freed manually if you're feeling like it today:
 
-```act
+```objective-c++
 free(list);
 free(node_ptr);
 ```

@@ -14,7 +14,7 @@ main() {
 }
 ```
 
-> **Status:** exists. release soon.
+> **Status:** released.
 
 ## Why ACT?
 

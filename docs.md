@@ -53,7 +53,7 @@ Fixed-size arrays are fixed size.
 
 Functions, per imatree's request on Cemetech, can be overloaded and have generics. They can also be stored in variables:
 
-```act
+```objective-c++
 int function(int) f = square;
 f(3);
 ```

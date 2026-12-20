@@ -31,7 +31,7 @@ jobs:
         run: |
           WASI_VERSION=24
           WASI_VERSION_FULL=${WASI_VERSION}.0
-          wget https://github.com{WASI_VERSION}/wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux.tar.gz
+          wget https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-${WASI_VERSION}/wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux.tar.gz
           tar xvf wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux.tar.gz
           echo "$PWD/wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux/bin" >> $GITHUB_PATH
       - name: make 

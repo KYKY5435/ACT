@@ -49,7 +49,7 @@ jobs:
           MATRIX_DC: ${{ matrix.dc }}
         if: runner.os == 'Linux' && matrix.dc == 'ldc'
         run: |
-          $DC -mtriple=wasm32-unknown-wasip1 -betterC -of="dist/actc-${{ matrix.os }}-${{ matrix.dc }}.wasm" src/*.d
+          $DC -mtriple=wasm32-unknown-wasip1 -of="dist/actc-${{ matrix.os }}-${{ matrix.dc }}.wasm" src/*.d
       - name: remove .o
         shell: bash
         run: rm -f dist/*.o dist/*.obj

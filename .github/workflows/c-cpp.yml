@@ -71,8 +71,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name:  LDC 
-        run: brew install ldc
+      - name: Install D compiler
+        uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc
 
       - name: d runtimes
         run: |

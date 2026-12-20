@@ -54,6 +54,7 @@ jobs:
       - name: remove .o
         shell: bash
         run: rm -f dist/*.o dist/*.obj
+      
       - name: Get date
         id: date
         shell: bash
@@ -64,9 +65,61 @@ jobs:
           name: build-${{ matrix.os }}-${{ matrix.dc }}-${{ steps.date.outputs.today }}
           path: dist/*
           if-no-files-found: error
+  build-ipa:
+    runs-on: macos-latest
 
+    steps:
+      - uses: actions/checkout@v7
+
+      - name:  LDC 
+        run: brew install ldc
+
+      - name: d runtimes
+        run: |
+          ldc-build-runtime --ninja --dFlags="-mtriple=arm64-apple-ios" --cFlags="-arch arm64 -isysroot $(xcrun --sdk iphoneos --show-sdk-path)" BUILD_SHARED_LIBS=OFF
+
+      - name: make iOS arm64
+        run: |
+          mkdir -p ios/libs
+          ldc2 -mtriple=arm64-apple-ios -lib src/app.d -of=ios/libs/libdcode.a
+          
+      - name: Build unsigned .app with Xcode
+        run: |
+          xcodebuild build \
+            -project ios/MyApp.xcodeproj \
+            -scheme MyApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package .app into unsigned .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/MyApp.app Payload/
+          zip -r ACTC.ipa Payload
+
+      - name: Copy to dir
+        run: |
+          mkdir -p dist
+          cp -r ACTC.ipa dist/
+      
+      - name: Get date
+        id: date
+        shell: bash
+        run: echo "today=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-ios-ldc-${{ steps.date.outputs.today }}
+          path: ACTC.ipa
+          
   release:
-    needs: build
+    needs: [ build, build-ipa ]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

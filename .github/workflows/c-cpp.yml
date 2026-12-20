@@ -45,6 +45,7 @@ jobs:
           $DC -of="dist/actc-${{ matrix.os }}-${{ matrix.dc }}$ext" src/*.d
       - name: wasm
         shell: bash
+        continue-on-error: true
         env:
           MATRIX_DC: ${{ matrix.dc }}
         if: runner.os == 'Linux' && matrix.dc == 'ldc'

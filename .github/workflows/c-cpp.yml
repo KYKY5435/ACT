@@ -26,14 +26,24 @@ jobs:
         uses: dlang-community/setup-dlang@v2
         with:
           compiler: ${{ matrix.dc }}
-
+      - name: Setup WASI SDK
+        if: runner.os == 'Linux' && matrix.dc == 'ldc'
+        run: |
+          WASI_VERSION=24
+          WASI_VERSION_FULL=${WASI_VERSION}.0
+          wget https://github.com{WASI_VERSION}/wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux.tar.gz
+          tar xvf wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux.tar.gz
+          echo "$PWD/wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux/bin" >> $GITHUB_PATH
       - name: make 
         shell: bash
+        env:
+          MATRIX_DC: ${{ matrix.dc }}
         run: |
           ext=""
           if [ "$RUNNER_OS" == "Windows" ]; then ext=".exe"; fi
           mkdir -p dist
           $DC -of="dist/actc-${{ matrix.os }}-${{ matrix.dc }}$ext" src/*.d
+          if [ "$RUNNER_OS" == "Linux" ] && [ $MATRIX_DC == "ldc" ]; then $DC -mtriple=wasm32-unknown-wasip1 -of="dist/actc-${{ matrix.os }}-${{ matrix.dc }}.wasm" src/*.d; fi
       - name: remove .o
         shell: bash
         run: rm -f dist/*.o dist/*.obj

@@ -105,8 +105,3 @@ jobs:
               done
 
           gh release upload latest dist/* --repo "$REPO" --clobber
-
-          mkdir -p sigs
-          gh release download latest --repo "$REPO" --dir sigs
-          echo "Nightly build, from commit ${SHA::7}." > nightly-notes.md
-          gh release upload latest nightly.json --repo "$REPO" --clobber

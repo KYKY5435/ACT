@@ -84,15 +84,15 @@ jobs:
             echo "### Downloads"
             echo
             echo "Binaries are named actc-<os>-<compiler> (Windows builds end in .exe)."
-          } > body.md
+          } > body.md 
 
           if gh release view latest --repo "$REPO" >/dev/null 2>&1; then
             gh release edit latest --repo "$REPO" \
-              --title "ACT (latest build)" --notes-file body.md 
+              --title "ACT (latest build)" --notes-file body.md --latest
           else
             gh release create latest --repo "$REPO" --target "$SHA" \
-              --title "ACT (latest build)" --notes-file body.md 
-          fi
+              --title "ACT (latest build)" --notes-file body.md --latest
+          fi 
 
           # remove stale assets
           gh release view latest --repo "$REPO" --json assets --jq '.assets[].name' \

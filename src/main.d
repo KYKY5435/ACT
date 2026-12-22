@@ -216,6 +216,7 @@ string runPipeline(string inFile, bool onlyC, string[] gccArgs) {
 
         writeln(CYAN ~ "[3/4] Copying " ~ binName ~ " back to here..." ~ RESET);
         copy(builtBinary, rootBinary);
+        remove(builtBinary);
         version(Posix) setAttributes(rootBinary, getAttributes(builtBinary));
         writeln(GREEN ~ "[4/4] Yippe! Final output: " ~ rootBinary ~ RESET);
         return rootBinary;

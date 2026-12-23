@@ -800,9 +800,9 @@ class Parser {
     private ASTNode[] unwindTo(bool forContinue, bool all) {
         ASTNode[] list;
         for (long i = cast(long)frames.length - 1; i >= 0; i--) {
-            foreach_reverse (d; frames[i].defers) list ~= d;
+            foreach_reverse (d; frames[cast(size_t) i].defers) list ~= d;
             if (all) continue;
-            if (forContinue ? frames[i].isLoop : (frames[i].isLoop || frames[i].isSwitch)) return list;
+            if (forContinue ? frames[cast(size_t) i].isLoop : (frames[cast(size_t) i].isLoop || frames[cast(size_t) i].isSwitch)) return list;
         }
         if (!all) fail(forContinue ? "'continue' needs a loop around it" : "'break' needs a loop or switch around it");
         return list;

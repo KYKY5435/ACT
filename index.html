@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACT</title>
+<style>
+  body { margin:0; background:#5b7ba6; font:12px Verdana, Tahoma, sans-serif; color:#000; }
+  #page { max-width:900px; margin:12px auto; background:#fff; border:1px solid #1d3557; }
+  header { padding:14px; color:#fff; background:linear-gradient(#7ea6d9,#2d5a93 50%,#1f4777); border-bottom:3px solid #f90; }
+  h1 { margin:0; font:bold 26px "Trebuchet MS", sans-serif; text-shadow:2px 2px #12304f; }
+  .crumbs { padding:4px 10px; background:#dde6f2; border-bottom:1px solid #9ab; }
+  .box { margin:10px; border:1px solid #6b88ad; }
+  .cat { padding:4px 6px; font-weight:bold; color:#fff; background:linear-gradient(#6d93c4,#35609a); }
+  .bar { padding:5px; background:#ece9d8; border-bottom:1px solid #aca899; display:flex; flex-wrap:wrap; gap:4px; }
+  button { font:11px Verdana, sans-serif; color:#000; background:#e4e2d5; border:2px outset #fff; padding:2px 9px; cursor:pointer; }
+  button:active, button[aria-pressed="true"] { border-style:inset; background:#fff; }
+  button:disabled { color:#888; }
+  #editor { display:flex; height:420px; }
+  #nums, #hl, #src { margin:0; padding:6px; font:13px/18px "Courier New", monospace; white-space:pre; tab-size:4; }
+  #nums { overflow:hidden; min-width:28px; text-align:right; background:#eee; color:#777; border-right:1px solid #bbb; }
+  #stack { position:relative; flex:1; min-width:0; }
+  #hl, #src { position:absolute; inset:0; overflow:auto; border:0; letter-spacing:0; }
+  #hl { overflow:hidden; }
+  #src { width:100%; height:100%; box-sizing:border-box; resize:none; background:transparent; color:transparent; caret-color:#000; }
+  .c { color:#f80; } .s { color:#d00; } .k { color:#070; font-weight:normal; } .n { color:#00b; } .p { color:#909; }
+  #error { display:none; margin:0; padding:8px; max-height:140px; overflow:auto; white-space:pre-wrap; color:#900; background:#ffe8e8; border-top:1px solid #c66; }
+  #status { align-self:center; margin-left:auto; }
+  nav { display:flex; gap:12px; padding:5px 10px; background:#c9d8ec; border-bottom:1px solid #9ab; font-weight:bold; }
+  a { color:#1f4777; }
+  nav a[aria-current] { color:#000; text-decoration:none; }
+  .md { padding:4px 14px; overflow-wrap:break-word; line-height:1.6; }
+  .md pre { padding:8px; overflow:auto; background:#f4f4f4; border:1px dashed #999; }
+  .md table { border-collapse:collapse; }
+  .md th, .md td { border:1px solid #9ab; padding:3px 8px; }
+  .md img { max-width:100%; }
+  footer { text-align:center; padding:8px; font-size:10px; color:#555; border-top:1px solid #9ab; }
+</style>
+</head>
+<body>
+<div id="page">
+  <header><h1>ACT</h1>Another (to-)C Transpiler</header>
+  <nav><a href="#playground">Playground</a><a href="#docs">Docs</a></nav>
+  <div class="crumbs"><a href="#home"><b>ACT</b></a> &raquo; <span id="here">Home</span></div>
+  <div class="box" id="reader" hidden><div class="cat" id="reader-title"></div><div class="md" id="md"></div></div>
+  <main id="play" hidden>
+  <div class="box">
+    <div class="cat">Code Editor</div>
+    <div class="bar">
+      <button id="run" disabled>Compile to C (Ctrl+Enter)</button>
+      <button id="new">New</button>
+      <button id="open">Open…</button>
+      <button id="save">Save file</button>
+      <input id="file" type="file" accept=".act" hidden>
+      <span id="status" role="status">Loading compiler...</span>
+    </div>
+    <div class="bar" id="tabs"></div>
+    <div id="editor">
+      <pre id="nums" aria-hidden="true"></pre>
+      <div id="stack">
+        <pre id="hl" aria-hidden="true"></pre>
+        <textarea id="src" wrap="off" spellcheck="false" aria-label="Code (press Esc, then Tab, to leave)"></textarea>
+      </div>
+    </div>
+    <pre id="error" role="alert"></pre>
+  </div>
+  </main>
+  <footer>made by yaboy voblit</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const src = $("src");
+const hello = 'import std;\n\nmain() {\n\tstd::io << "Hello, world!" << std::endl;\n\treturn 0;\n}\n';
+let files = [["main.act", hello]], current = 0;
+try { files[0][1] = localStorage.getItem("act-source") ?? hello; } catch {}
+
+const TOKEN = /(\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(^[ \t]*#\w+)|\b(import|return|if|else|for|foreach|while|do|switch|case|default|break|continue|struct|class|enum|union|typedef|static|const|extern|sizeof|defer|new|delete|true|false|null|NULL|auto|void|int|char|float|double|long|short|unsigned|signed|bool|string)\b|\b(\d[\w.]*)/gm;
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function highlight(code) {
+  let html = "", last = 0;
+  for (const m of code.matchAll(TOKEN)) {
+    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "p" : m[4] ? "k" : "n";
+    html += esc(code.slice(last, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return html + esc(code.slice(last));
+}
+
+function sync() {
+  $("hl").scrollTop = $("nums").scrollTop = src.scrollTop;
+  $("hl").scrollLeft = src.scrollLeft;
+}
+
+function draw() {
+  $("hl").innerHTML = highlight(src.value) + "\n\n";
+  $("nums").textContent = src.value.split("\n").map((_, i) => i + 1).join("\n") + "\n\n";
+  sync();
+}
+
+function openTab(i) {
+  current = i;
+  src.value = files[i][1];
+  src.readOnly = i > 0;
+  src.scrollTop = src.scrollLeft = 0;
+  $("tabs").replaceChildren(...files.map(([name], n) => {
+    const b = document.createElement("button");
+    b.textContent = name.split("/").pop() + (n ? " (read only)" : "");
+    b.setAttribute("aria-pressed", n === i);
+    b.onclick = () => openTab(n);
+    return b;
+  }));
+  draw();
+}
+
+function edited() {
+  files.length = 1; // old C output is stale now
+  files[0][1] = src.value;
+  if ($("tabs").children.length > 1) while ($("tabs").children.length > 1) $("tabs").lastChild.remove();
+  try { localStorage.setItem("act-source", src.value); } catch {}
+  draw();
+}
+
+let escaped = false;
+src.oninput = edited;
+src.onscroll = sync;
+src.onkeydown = e => {
+  if (e.key === "Escape") { escaped = true; return; }
+  if (src.readOnly || e.ctrlKey || e.metaKey) return;
+  if (e.key === "Tab" && !escaped && !e.shiftKey) {
+    e.preventDefault();
+    src.setRangeText("\t", src.selectionStart, src.selectionEnd, "end");
+    edited();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    const line = src.value.slice(0, src.selectionStart).split("\n").pop();
+    const indent = line.match(/^\s*/)[0] + (line.trimEnd().endsWith("{") ? "\t" : "");
+    src.setRangeText("\n" + indent, src.selectionStart, src.selectionEnd, "end");
+    edited();
+  }
+  escaped = false;
+};
+
+function load(text) { openTab(0); src.value = text; edited(); }
+$("new").onclick = () => { if (!$("new").dataset.sure) {
+    $("new").dataset.sure = 1; $("new").textContent = "Click again to erase";
+    setTimeout(() => { delete $("new").dataset.sure; $("new").textContent = "New"; }, 3000);
+  } else load(hello); };
+$("open").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  if (f) load(await f.text());
+  $("file").value = "";
+};
+$("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([src.value]));
+  a.download = files[current][0].split("/").pop();
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+openTab(0);
+
+const say = (status, error = "") => {
+  $("status").textContent = status;
+  $("error").textContent = error;
+  $("error").style.display = error ? "block" : "none";
+};
+
+const pages = { home: ["Home", "README.md"], docs: ["Docs", "docs.md"], playground: ["Playground"] };
+async function route() {
+  const key = Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : "home";
+  const [title, path] = pages[key];
+  $("here").textContent = title;
+  document.title = "ACT - " + title;
+  for (const a of document.querySelectorAll("nav a"))
+    a.toggleAttribute("aria-current", a.hash === "#" + key);
+  $("play").hidden = !!path;
+  $("reader").hidden = !path;
+  if (!path) { draw(); return; }
+  $("reader-title").textContent = title;
+  $("md").textContent = "Loading...";
+  try {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(res.status);
+    const html = marked.parse(await res.text());
+    if ($("here").textContent === title) // ignore if the visitor already moved on
+      $("md").innerHTML = html;
+  } catch {
+    $("md").textContent = `Couldn't load ${path}. Put it in the same folder as index.html.`;
+  }
+}
+addEventListener("hashchange", route);
+route();
+
+try {
+  const { WASI, File, Directory, OpenFile, ConsoleStdout, PreopenDirectory } =
+    await import("https://cdn.jsdelivr.net/npm/@bjorn3/browser_wasi_shim@0.4.2/+esm");
+  const module = await WebAssembly.compileStreaming(fetch("actc.wasm"));
+
+  const collect = (entries, path = "", found = []) => {
+    for (const [name, node] of entries) {
+      if (node instanceof Directory) collect(node.contents, path + name + "/", found);
+      else if (/\.[ch]$/.test(name)) found.push([path + name, new TextDecoder().decode(node.data)]);
+    }
+    return found;
+  };
+
+  async function run() {
+    let log = "";
+    const out = () => ConsoleStdout.lineBuffered(line => (log += line + "\n"));
+    const dir = new PreopenDirectory(".", new Map([
+      ["main.act", new File(new TextEncoder().encode(files[0][1]))],
+    ]));
+    const wasi = new WASI(["actc", "main.act", "--only-c"], [],
+      [new OpenFile(new File([])), out(), out(), dir]);
+    try {
+      const instance = await WebAssembly.instantiate(module, { wasi_snapshot_preview1: wasi.wasiImport });
+      const code = wasi.start(instance);
+      const made = collect(dir.dir.contents);
+      if (code === 0 && made.length) {
+        files = [files[0], ...made];
+        openTab(1);
+        say("Compiled!");
+        return;
+      }
+      say("Compile failed", log || `actc exited with code ${code}.`);
+    } catch (err) {
+      say("Compile failed", log + `actc crashed: ${err}`);
+    }
+    files.length = 1;
+    openTab(0);
+  }
+
+  $("run").onclick = run;
+  $("run").disabled = false;
+  say("Ready");
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !$("play").hidden) { e.preventDefault(); run(); }
+  });
+} catch (err) {
+  say("Compiler not loaded", `Couldn't load the compiler: ${err.message}`);
+}
+</script>
+</body>
+</html>

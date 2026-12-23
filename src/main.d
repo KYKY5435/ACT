@@ -237,3 +237,19 @@ string runPipeline(string inFile, bool onlyC, bool customName, string[] gccArgs)
         return null;
     }
 }
+
+version (WASI)
+{
+    int spawnProcess(const(char[])[] args)
+    {
+        throw new Exception("Running programs isn't available in the browser");
+    }
+
+    int wait(int pid) { return 1; }
+
+    auto execute(const(char[])[] args)
+    {
+        static struct Result { int status; string output; }
+        return Result(1, "");
+    }
+}

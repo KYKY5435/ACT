@@ -77,7 +77,7 @@ actc -lcurl --run app.act
 | `--multi` | Transpiles and compiles multiple files at once |
 | `--wizard` | ULTRA 1337 WIZARD MODE!!1 |
 | `-lname`, `file.c` | Passed through to GCC |
-
+| `--customName` | sets output executeable's name same as original file, without this it just becomes a.out or a.exe |
 ## The language at a glance
 
 ```cpp

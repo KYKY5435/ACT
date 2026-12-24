@@ -133,7 +133,7 @@ jobs:
       - name: make wasm 
         run: |
           mkdir -p dist
-          ldc2 -mtriple=wasm32-unknown-wasip1 -of="dist/actc.wasm" src/*.d
+          ldc2 -mtriple=wasm32-unknown-wasip1 -O2 -od="$RUNNER_TEMP/obj" -of="dist/actc.wasm" src/*.d
       - name: remove .o
         shell: bash
         run: rm -f dist/*.o dist/*.obj

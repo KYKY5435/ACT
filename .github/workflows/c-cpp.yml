@@ -24,15 +24,6 @@ jobs:
         uses: dlang-community/setup-dlang@v2
         with:
           compiler: ${{ matrix.dc }}
-      - name: Setup WASI SDK
-        if: false
-        # if: runner.os == 'Linux' && matrix.dc == 'ldc'
-        run: |
-          WASI_VERSION=24
-          WASI_VERSION_FULL=${WASI_VERSION}.0
-          wget https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-${WASI_VERSION}/wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux.tar.gz
-          tar xvf wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux.tar.gz
-          echo "$PWD/wasi-sdk-${WASI_VERSION_FULL}-x86_64-linux/bin" >> $GITHUB_PATH
       - name: make 
         shell: bash
         env:
@@ -119,9 +110,43 @@ jobs:
         with:
           name: build-ios-ldc-${{ steps.date.outputs.today }}
           path: ACTC.ipa
+  build-wasm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install D compiler
+        uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc
+      - name: Add WASI support
+        run: |
+          LDC_DIR="$(dirname "$(dirname "$(command -v ldc2)")")"
+          curl -fsSL https://github.com/ldc-developers/ldc/releases/download/v1.43.0/ldc2-1.43.0-addon-wasi.tar.xz \
+            | tar -xJ -C "$LDC_DIR"
+          curl -fsSL https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/wasi-sdk-35.0-x86_64-linux.tar.gz \
+            | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/wasi-sdk-35.0-x86_64-linux/bin" >> "$GITHUB_PATH"
+
+      - name: make wasm 
+        run: |
+          mkdir -p dist
+          ldc2 -mtriple=wasm32-unknown-wasip1 -of="dist/actc.wasm" src/*.d
+
+      - name: Get date
+        id: date
+        shell: bash
+        run: echo "today=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-ios-ldc-${{ steps.date.outputs.today }}
+          path: actc.wasm
           
   release:
-    needs: [ build, build-ipa ]
+    needs: [ build, build-ipa, build-wasm ]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     permissions:

@@ -145,7 +145,7 @@ jobs:
       - name: Upload WASM
         uses: actions/upload-artifact@v4
         with:
-          name: build-ios-ldc-${{ steps.date.outputs.today }}
+          name: build-wasm-ldc-${{ steps.date.outputs.today }}
           path: dist/*
           
   release:

@@ -159,9 +159,21 @@ class Parser {
                startsQualifiedGenericType();
     }
 
+    private bool startsQualifiedKnownType() {
+        if (idx + 3 >= tokens.length || peek().type != TokenType.Identifier ||
+            tokens[idx+1].type != TokenType.Scope || tokens[idx+2].type != TokenType.Identifier) return false;
+        string owner = peek().value;
+        string member = tokens[idx+2].value;
+        bool known = (member in ctx.structs && ctx.structOwner.get(member, "") == owner) ||
+                     (member in ctx.enums && ctx.enumOwner.get(member, "") == owner);
+        if (!known) return false;
+        auto next = tokens[idx+3].type;
+        return next == TokenType.Identifier || next == TokenType.LBracket || next == TokenType.Star;
+    }
+
     private bool startsGlobal() {
         if (peek().type == TokenType.KwConst || peek().type == TokenType.KwAuto) return true;
-        if (startsGenericType()) return true;
+        if (startsGenericType() || startsQualifiedKnownType()) return true;
         if (peek().type == TokenType.KwVoid && tokens[idx+1].type == TokenType.KwFunction) return true;
         if (!isTypeName(peek())) return false;
         if (peek().type != TokenType.Identifier && tokens[idx+1].type == TokenType.Identifier &&
@@ -746,7 +758,7 @@ class Parser {
                     }
                     if (!fits) fail("The number " ~ to!string(v) ~ " doesn't fit in a " ~ want);
                     string suffix = want == "uint" ? "U" : want == "long" ? "LL" : want == "ulong" ? "ULL" : "";
-                    auto n = new LiteralNode(lit.code ~ suffix, want);
+                    auto n = new LiteralNode(to!string(v) ~ suffix, want);
                     n.isInt = true;
                     n.uval = v;
                     return n;
@@ -788,9 +800,9 @@ class Parser {
     private ASTNode[] unwindTo(bool forContinue, bool all) {
         ASTNode[] list;
         for (long i = cast(long)frames.length - 1; i >= 0; i--) {
-            foreach_reverse (d; frames[i].defers) list ~= d;
+            foreach_reverse (d; frames[cast(size_t) i].defers) list ~= d;
             if (all) continue;
-            if (forContinue ? frames[i].isLoop : (frames[i].isLoop || frames[i].isSwitch)) return list;
+            if (forContinue ? frames[cast(size_t) i].isLoop : (frames[cast(size_t) i].isLoop || frames[cast(size_t) i].isSwitch)) return list;
         }
         if (!all) fail(forContinue ? "'continue' needs a loop around it" : "'break' needs a loop or switch around it");
         return list;
@@ -899,7 +911,7 @@ class Parser {
 
     private bool startsDecl() {
         if (peek().type == TokenType.KwAuto || peek().type == TokenType.KwConst) return true;
-        if (startsGenericType()) return true;
+        if (startsGenericType() || startsQualifiedKnownType()) return true;
         if (peek().type == TokenType.KwVoid && tokens[idx+1].type == TokenType.KwFunction) return true;
         if (!isTypeName(peek())) return false;
         if (peek().type != TokenType.Identifier) return true;
@@ -930,7 +942,7 @@ class Parser {
 
     private string parseDeclType(ref ExprNode size) {
         bool genericType = startsGenericType();
-        if (!isTypeName(peek()) && !genericType) fail("Expected a type");
+        if (!isTypeName(peek()) && !genericType && !startsQualifiedKnownType()) fail("Expected a type");
         if (tokens[idx+1].type == TokenType.LBracket && tokens[idx+2].type != TokenType.RBracket) {
             string base = consume().value;
             consume();
@@ -1063,7 +1075,7 @@ class Parser {
         auto first = peek().type;
         if (first != TokenType.Identifier && first != TokenType.Star && first != TokenType.LParen) fail("Expected a statement");
         auto target = parseUnary();
-        if (cast(CallNode)target && peek().type == TokenType.Semicolon) return new RawNode(target);
+        if ((cast(CallNode)target || cast(ScanfNode)target) && peek().type == TokenType.Semicolon) return new RawNode(target);
         if (!isLvalue(target)) fail("Can't assign to that");
         if (isConstTarget(target)) fail("Can't change a const");
         markAssigned(target);
@@ -1122,6 +1134,18 @@ class Parser {
         string sign = match(TokenType.Minus) ? "-" : "";
         if (peek().type == TokenType.Number && !peek().value.canFind('.')) return sign ~ consume().value;
         if (peek().type == TokenType.CharLiteral) return "'" ~ consume().value ~ "'";
+        if (idx + 3 < tokens.length && peek().type == TokenType.Identifier && tokens[idx+1].type == TokenType.Scope &&
+            tokens[idx+2].type == TokenType.Identifier && tokens[idx+3].type == TokenType.Dot &&
+            tokens[idx+2].value in ctx.enums && ctx.enumOwner.get(tokens[idx+2].value, "") == peek().value) {
+            string owner = consume().value;
+            consume();
+            string en = consume().value;
+            consume();
+            string member = expect(TokenType.Identifier, "Expected an enum member").value;
+            if (!mod.imports.canFind(owner)) fail("Add 'import " ~ owner ~ ";' first");
+            if (!ctx.enums[en].members.canFind(member)) fail(en ~ " has no member '" ~ member ~ "'");
+            return "e_" ~ en ~ "_" ~ member;
+        }
         if (peek().type == TokenType.Identifier && peek().value in ctx.enums && tokens[idx+1].type == TokenType.Dot) {
             string en = consume().value;
             consume();

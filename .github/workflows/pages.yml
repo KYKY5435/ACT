@@ -1,0 +1,50 @@
+name: Playground
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-1.43.0
+
+      - name: Add WASI support
+        run: |
+          LDC_DIR="$(dirname "$(dirname "$(command -v ldc2)")")"
+          curl -fsSL https://github.com/ldc-developers/ldc/releases/download/v1.43.0/ldc2-1.43.0-addon-wasi.tar.xz \
+            | tar -xJ -C "$LDC_DIR"
+          curl -fsSL https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/wasi-sdk-35.0-x86_64-linux.tar.gz \
+            | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/wasi-sdk-35.0-x86_64-linux/bin" >> "$GITHUB_PATH"
+
+      - name: Build site
+        run: |
+          mkdir _site
+          ldc2 -mtriple=wasm32-unknown-wasip1 -O2 -od="$RUNNER_TEMP/obj" -of=_site/actc.wasm src/*.d
+          cp index.html README.md docs.md A.png _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

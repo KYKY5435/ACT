@@ -39,6 +39,7 @@ enum YELLOW  = "\033[33m";
 enum CYAN    = "\033[36m";
 
 void main(string[] args) {
+    bool customName = false;
     bool onlyC = false;
     bool multi = false;
     bool isWizard = false;
@@ -56,6 +57,8 @@ void main(string[] args) {
         else if (arg == "--multi") multi = true;
         else if (arg == "--wizard") isWizard = true;
         else if (arg == "--run") runAfter = true;
+	//note, this is basically just a boolean, I'm too lazy to make it right
+	else if (arg == "--customName") customName = true;
         else files ~= arg;
     }
 
@@ -80,6 +83,9 @@ void main(string[] args) {
         write(CYAN ~ "compile to c only? y/n: " ~ RESET);
         string ans = readln().strip().toLower();
         if (ans == "y" || ans == "yes") onlyC = true;
+	write(CYAN ~ "custom file output name? if no, it defaults to a.out or a.exe." ~ RESET);
+	ans = readln().strip.toLower();
+	if (ans == "y" || ans == "yes") customName = true;
     }
 
     if (!multi && files.length > 1) {
@@ -88,7 +94,7 @@ void main(string[] args) {
 
     bool failed = false;
     foreach (inFile; files) {
-        string built = runPipeline(inFile, onlyC, gccArgs);
+        string built = runPipeline(inFile, onlyC, customName, gccArgs);
         if (built is null) failed = true;
         else if (runAfter && !onlyC) wait(spawnProcess([built] ~ progArgs));
     }
@@ -163,7 +169,7 @@ Module[] parseAll(Source[] sources) {
     return parseOnce();
 }
 
-string runPipeline(string inFile, bool onlyC, string[] gccArgs) {
+string runPipeline(string inFile, bool onlyC, bool customName, string[] gccArgs) {
     if (!exists(inFile)) {
         stderr.writeln(RED ~ "Error: Input file '" ~ inFile ~ "' does not exist." ~ RESET);
         return null;
@@ -195,14 +201,20 @@ string runPipeline(string inFile, bool onlyC, string[] gccArgs) {
             writeln(GREEN ~ "[Success] Output native C file: " ~ buildPath(currentDir, cOutFile) ~ RESET);
             return cOutFile;
         }
-
-        string binName = appName;
+	string binName;
+	if(customName) {
+        binName = appName;
         version(Windows) binName ~= ".exe";
+	}
+	else {
+	version(linux) binName = "a.out";
+	version(Windows) binName = "a.exe";
+	}
         string builtBinary = buildPath(buildDir, binName);
         string rootBinary = buildPath(currentDir, binName);
 
         writeln(CYAN ~ "[2/4] Invoking GCC for " ~ appName ~ "..." ~ RESET);
-        string[] cmd = ["gcc", "-std=gnu11", "-Os", "-s", "-fwrapv", "-fsigned-char", "-o", builtBinary];
+        string[] cmd = ["gcc", "-std=gnu11", "-Os", "-s", "-fwrapv", "-fsigned-char","-o",builtBinary];
         foreach (name; generator.files.keys)
             if (name.endsWith(".c")) cmd ~= buildPath(buildDir, name);
         if (generator.needsGC && hasGC(buildDir)) cmd ~= ["-DACT_GC", "-lgc"];
@@ -217,10 +229,27 @@ string runPipeline(string inFile, bool onlyC, string[] gccArgs) {
         writeln(CYAN ~ "[3/4] Copying " ~ binName ~ " back to here..." ~ RESET);
         copy(builtBinary, rootBinary);
         version(Posix) setAttributes(rootBinary, getAttributes(builtBinary));
+        remove(builtBinary);
         writeln(GREEN ~ "[4/4] Yippe! Final output: " ~ rootBinary ~ RESET);
         return rootBinary;
     } catch (Exception e) {
         stderr.writeln(RED ~ "Uh oh: Transpilation failed: " ~ e.msg ~ RESET);
         return null;
+    }
+}
+
+version (WASI)
+{
+    int spawnProcess(const(char[])[] args)
+    {
+        throw new Exception("Running programs isn't available in the browser");
+    }
+
+    int wait(int pid) { return 1; }
+
+    auto execute(const(char[])[] args)
+    {
+        static struct Result { int status; string output; }
+        return Result(1, "");
     }
 }

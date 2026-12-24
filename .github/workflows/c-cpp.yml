@@ -120,7 +120,7 @@ jobs:
       - name: Install D compiler
         uses: dlang-community/setup-dlang@v2
         with:
-          compiler: ldc
+          compiler: ldc-1.43.0
       - name: Add WASI support
         run: |
           LDC_DIR="$(dirname "$(dirname "$(command -v ldc2)")")"

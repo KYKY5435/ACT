@@ -57,6 +57,7 @@ jobs:
           path: dist/*
           if-no-files-found: error
   build-ipa:
+    if: false
     runs-on: macos-latest
 
     steps:

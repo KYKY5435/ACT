@@ -133,17 +133,20 @@ jobs:
         run: |
           mkdir -p dist
           ldc2 -mtriple=wasm32-unknown-wasip1 -of="dist/actc.wasm" src/*.d
+      - name: remove .o
+        shell: bash
+        run: rm -f dist/*.o dist/*.obj
 
       - name: Get date
         id: date
         shell: bash
         run: echo "today=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
 
-      - name: Upload IPA artifact
+      - name: Upload WASM
         uses: actions/upload-artifact@v4
         with:
           name: build-ios-ldc-${{ steps.date.outputs.today }}
-          path: actc.wasm
+          path: dist/*
           
   release:
     needs: [ build, build-ipa, build-wasm ]
